@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ja"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>記事タイトル</title>
+    <style>
+        .text-block {
+            text-align: center;
+        }
+        /* ——— base style ——— */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Hiragino Kaku Gothic ProN','メイリオ','Meiryo',sans-serif;
+            line-height: 2; color: #e0e0e0; background: #000; padding: 0; cursor: none;
+        }
+
+        #cursor {
+            position: fixed; width: 12px; height: 12px; pointer-events: none; z-index: 9999;
+            transform: translate(-50%,-50%);
+            background: radial-gradient(circle,#fff 0%,#fff 40%,#ffeecc 70%,transparent 100%);
+            box-shadow: 0 0 15px #fff,0 0 30px #fff,0 0 45px #ffeecc;
+            clip-path: polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);
+            animation: starMorph 2s ease-in-out infinite;
+        }
+
+        @keyframes starMorph {
+            0%,100% { clip-path: polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%); }
+            25% { clip-path: polygon(50% 5%,65% 30%,95% 40%,70% 55%,85% 90%,50% 75%,15% 90%,30% 55%,5% 40%,35% 30%); }
+            50% { clip-path: polygon(50% 2%,58% 38%,96% 32%,66% 60%,82% 88%,50% 68%,18% 88%,34% 60%,4% 32%,42% 38%); }
+            75% { clip-path: polygon(50% 8%,63% 33%,92% 38%,72% 58%,77% 93%,50% 72%,23% 93%,28% 58%,8% 38%,37% 33%); }
+        }
+
+        .cursor-trail { position: fixed; width: 4px; height: 4px; border-radius: 50%; pointer-events: none; z-index: 9998; animation: trailFade 2s ease-out forwards; }
+        @keyframes trailFade { 0%{ transform: scale(1); opacity:0.9 } 100%{ transform: scale(0); opacity:0 } }
+
+        .container { max-width:100%; margin:0; background:#000; }
+
+        .top-link { background:#000; padding:15px; text-align:center; border-bottom:1px solid #333; }
+        .top-link a {
+            color:#e0e0e0; text-decoration:none; font-size:1.5em; font-weight:900;
+            letter-spacing:0.3em; position:relative; z-index:2; font-family:'Impact','Arial Black',sans-serif;
+            font-style:italic; text-transform:uppercase; transform:skewX(-10deg); display:inline-block;
+            transition:color .3s;
+        }
+        .top-link a:hover { color:#fff; text-shadow:0 0 10px #9d00ff,0 0 20px #9d00ff; }
+
+        @keyframes firework {
+            0% { transform:translate(calc(-50% + var(--x)*0),calc(-50% + var(--y)*0)) scale(1); opacity:1; }
+            100% { transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) scale(0); opacity:0; }
+        }
+        .firework-particle {
+            position:absolute; width:2px; height:2px; border-radius:50%; pointer-events:none;
+            animation:firework 1.2s ease-out forwards;
+        }
+
+        header { color:#fff; padding:10px; text-align:center; border-bottom:1px solid #333; }
+        h1 { font-size:1.4em; margin-bottom:15px; }
+        .meta { font-size:0.75em; color:#999; }
+
+        /* ===== タグセレクタ ===== */
+        .tag-selector {
+            margin-top: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            font-size: 0.75em;
+        }
+        .tag-group {
+            background: #111;
+            border: 1px solid #333;
+            border-radius: 999px;
+            padding: 4px 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .tag-group label {
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            font-weight: 600;
+            color: #bbb;
+        }
+        .tag-group select {
+            background: #000;
+            color: #e0e0e0;
+            border: 1px solid #444;
+            border-radius: 999px;
+            padding: 2px 6px;
+            font-size: 0.75em;
+            outline: none;
+        }
+        .tag-group select:focus {
+            border-color: #9d00ff;
+            box-shadow: 0 0 6px rgba(157,0,255,0.6);
+        }
+
+        article { padding:0; }
+
+        .toolbar {
+            position:sticky; top:0; background:#111; padding:15px; border-bottom:1px solid #333;
+            display:flex; gap:10px; justify-content:center; z-index:100;
+        }
+        .toolbar button {
+            background:#333; color:#e0e0e0; border:1px solid #555; padding:8px 15px;
+            border-radius:3px; cursor:pointer; font-size:0.85em;
+        }
+
+        .content-block { padding:10px; border:1px solid transparent; transition:border-color .3s; position:relative; }
+        .content-block:hover { border-color:#444; }
+
+        .block-controls {
+            position:absolute; top:5px; right:5px; opacity:0; display:flex; gap:5px; transition:opacity .3s;
+        }
+        .content-block:hover .block-controls { opacity:1; }
+
+        .drag-handle { cursor:move; text-align:center; color:#555; font-size:0.8em; padding:5px; user-select:none; }
+        .content-block.dragging { opacity:0.5; }
+
+        .text-block h2 { color:#fff; font-size:0.9em; margin-bottom:10px; }
+        .text-block p { font-size:0.85em; margin-bottom:10px; }
+
+        .image-block img { max-width:100%; border:1px solid #333; }
+        .audio-block audio { width:100%; max-width:500px; }
+
+        /* 動画ブロック用 */
+        .video-block video {
+            width: 100%;
+            max-width: 600px;
+            border: 1px solid #333;
+            display: block;
+            margin: 0 auto;
+        }
+
+        footer { background:#2d3748; color:white; text-align:center; padding:10px; margin-top:20px; }
+
+        .upload-prompt { border:1px dashed #555; padding:20px; text-align:center; cursor:pointer; color:#666; }
+        input[type=file] { display:none; }
+    </style>
+</head>
+
+<body>
+    <div id="cursor"></div>
+
+    <div class="container">
+        <div class="top-link" id="topLink">
+            <a href="../spaceship3.html" target="_blank">SPACESHIP</a>
+        </div>
+
+        <header>
+            <h1>量子陰謀学序説 #3</h1>
+            <div class="meta">公開日: 2026年5月11日&nbsp;<div>著者: Arthur Oppenheimer</div></div>
+
+            <!-- MODE / AREA / AURA タグの指定 UI -->
+            <div class="tag-selector" style="margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; font-size: 0.75em;"><div style="background: rgb(17, 17, 17); border: 1px solid rgb(51, 51, 51); border-radius: 999px; padding: 4px 10px; color: rgb(187, 187, 187);"><span style="text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600;">MODE:</span> <span style="color: #e0e0e0;">ISOLATION</span></div><div style="background: rgb(17, 17, 17); border: 1px solid rgb(51, 51, 51); border-radius: 999px; padding: 4px 10px; color: rgb(187, 187, 187);"><span style="text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600;">AREA:</span> <span style="color: #e0e0e0;">TUNNEL</span></div><div style="background: rgb(17, 17, 17); border: 1px solid rgb(51, 51, 51); border-radius: 999px; padding: 4px 10px; color: rgb(187, 187, 187);"><span style="text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600;">AURA:</span> <span style="color: #e0e0e0;">NAP</span></div></div>
+        </header>
+
+        
+
+        <!-- エクスポート名入力モーダル -->
+        <div id="exportModal" style="display: none; position: fixed; top: 0px; left: 0px; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.8); z-index: 10000; justify-content: center; align-items: center;">
+            <div style="background:#111; border:2px solid #9d00ff; border-radius:10px; padding:30px; max-width:500px; width:90%;">
+                <h3 style="color:#fff; margin-bottom:20px; text-align:center;">エクスポート設定</h3>
+                
+                <div style="margin-bottom:20px;">
+                    <label style="color:#bbb; display:block; margin-bottom:8px; font-size:0.9em;">HTMLファイル名:</label>
+                    <input type="text" id="htmlFileName" value="article" style="width:100%; padding:10px; background:#000; border:1px solid #444; border-radius:5px; color:#e0e0e0; font-size:1em;">
+                    <div style="color:#666; font-size:0.75em; margin-top:5px;">※ .html は自動的に追加されます</div>
+                </div>
+                
+                <div style="margin-bottom:30px;">
+                    <label style="color:#bbb; display:block; margin-bottom:8px; font-size:0.9em;">ZIPファイル名:</label>
+                    <input type="text" id="zipFileName" value="exported_page" style="width:100%; padding:10px; background:#000; border:1px solid #444; border-radius:5px; color:#e0e0e0; font-size:1em;">
+                    <div style="color:#666; font-size:0.75em; margin-top:5px;">※ .zip は自動的に追加されます</div>
+                </div>
+                
+                <div style="display:flex; gap:10px; justify-content:center;">
+                    <button onclick="cancelExport()" style="background:#333; color:#e0e0e0; border:1px solid #555; padding:10px 30px; border-radius:5px; cursor:pointer; font-size:1em;">キャンセル</button>
+                    <button onclick="confirmExport()" style="background:#9d00ff; color:#fff; border:none; padding:10px 30px; border-radius:5px; cursor:pointer; font-size:1em; font-weight:bold;">エクスポート</button>
+                </div>
+            </div>
+        </div>
+
+        <article id="editor" class="editor-container">
+            <div class="content-block audio-block">                        <audio controls="" src="audio/audio_0_Walking_On_Sunshine.mp3"></audio></div><div class="content-block image-block">                        <img src="images/image_0_annunaki.webp"></div><div class="content-block text-block">
+                
+                
+                <h2><b style="color: rgb(0, 0, 0); font-family: Aptos, sans-serif; font-size: 16px;"><span lang="JA" style="font-size: 18pt; font-family: Meiryo, sans-serif; color: white;">副題：</span></b><b style="color: rgb(0, 0, 0); font-family: Aptos, sans-serif; font-size: 16px;"><span style="font-size: 18pt; font-family: Meiryo, sans-serif; color: white;">How Many More Times</span></b></h2>
+                <p><br></p>
+                <p><p class="MsoNormal" align="center" style="margin: 0cm;"><span lang="JA" style="font-family: Meiryo, sans-serif; font-size: 14pt; background-image: initial; background-position: initial; background-size: initial; background-repeat: initial; background-attachment: initial; background-origin: initial; background-clip: initial;"><br class="Apple-interchange-newline">扨て扨て、</span><span style="font-family: Meiryo, sans-serif; font-size: 14pt; background-image: initial; background-position: initial; background-size: initial; background-repeat: initial; background-attachment: initial; background-origin: initial; background-clip: initial;">#2<span lang="JA">から一週間、また新しい</span>PLANdemic (Pandemic<b>ではない</b>)のニュースが飛び込んでくる。<br></span><span style="font-family: Meiryo, sans-serif; font-size: 14pt;"><span style="background-image: initial; background-position: initial; background-size: initial; background-repeat: initial; background-attachment: initial; background-origin: initial; background-clip: initial;">I read the news today, Oh Boy!&nbsp;<span lang="JA">やれやれ、畜生、消耗。</span></span></span><span style="color: rgb(0, 0, 0); font-family: &quot;Times New Roman&quot;, serif; font-size: 14pt;"><o:p></o:p></span></p><p class="MsoNormal" align="center" style="margin: 0cm; font-size: 12pt; background-image: initial; background-position: initial; background-size: initial; background-repeat: initial; background-attachment: initial; background-origin: initial; background-clip: initial; font-family: &quot;Times New Roman&quot;, serif; color: rgb(0, 0, 0);"><span lang="JA" style="font-size: 14pt; font-family: Meiryo, sans-serif; color: rgb(224, 224, 224);">他にも、噛まれたら一発で肉アレルギーになるマダニの全国配布</span><span style="font-size: 14pt; font-family: Meiryo, sans-serif; color: rgb(224, 224, 224);">(<span lang="JA">とりあえず米国</span>)<span lang="JA">、</span><o:p></o:p></span></p><p class="MsoNormal" align="center" style="margin: 0cm; font-size: 12pt; background-image: initial; background-position: initial; background-size: initial; background-repeat: initial; background-attachment: initial; background-origin: initial; background-clip: initial; font-family: &quot;Times New Roman&quot;, serif; color: rgb(0, 0, 0);"><span lang="JA" style="font-size: 14pt; font-family: Meiryo, sans-serif; color: rgb(224, 224, 224);">毎年恒例の悪魔崇拝行事；</span><span style="font-size: 14pt; font-family: Meiryo, sans-serif; color: rgb(224, 224, 224);">Met Gala<span lang="JA">ではセレブ達が何とも気持ち悪い衣装を着飾って、</span><o:p></o:p></span></p><p class="MsoNormal" align="center" style="margin: 0cm; font-size: 12pt; background-image: initial; background-position: initial; background-size: initial; background-repeat: initial; background-attachment: initial; background-origin: initial; background-clip: initial; font-family: &quot;Times New Roman&quot;, serif; color: rgb(0, 0, 0);"><span lang="JA" style="font-size: 14pt; font-family: Meiryo, sans-serif; color: rgb(224, 224, 224);">マイクロプラスチックとワイヤレスイヤホンの電磁波で脳髄が<i><b>やられちまった</b></i></span></p><p class="MsoNormal" align="center" style="margin: 0cm; font-size: 12pt; background-image: initial; background-position: initial; background-size: initial; background-repeat: initial; background-attachment: initial; background-origin: initial; background-clip: initial; font-family: &quot;Times New Roman&quot;, serif; color: rgb(0, 0, 0);"><span lang="JA" style="font-size: 14pt; font-family: Meiryo, sans-serif; color: rgb(224, 224, 224);">スポンジ頭の大衆は此れに熱狂！（これらの人種はもう救えないかもしれない）</span><span style="font-size: 14pt; font-family: Meiryo, sans-serif; color: rgb(224, 224, 224);"><o:p></o:p></span></p><p></p><p></p><div style="font-size: medium;"><p class="MsoNormal" align="center" style="margin: 0cm; font-size: 12pt; font-family: &quot;Times New Roman&quot;, serif; color: rgb(0, 0, 0);"><span style="font-size: 14pt; color: white;"><b>†</b><o:p></o:p></span></p><p class="MsoNormal" align="center" style="margin: 0cm; font-size: 12pt; font-family: &quot;Times New Roman&quot;, serif; color: rgb(0, 0, 0);"><span lang="JA" style="font-size: 14pt; font-family: &quot;MS Mincho&quot;; color: white;">彼の『手帖』の最近の記入はこんな処だ。</span><span style="font-size: 14pt; color: white;"><o:p></o:p></span></p><p class="MsoNormal" align="center" style="margin: 0cm; font-size: 12pt; font-family: &quot;Times New Roman&quot;, serif; color: rgb(0, 0, 0);"><span style="font-size: 14pt; color: white;">&nbsp;</span></p><p class="MsoNormal" align="center" style="margin: 0cm; font-size: 12pt; font-family: &quot;Times New Roman&quot;, serif; color: rgb(0, 0, 0);"><span lang="JA" style="font-size: 14pt; font-family: &quot;MS Mincho&quot;; color: white;">＜嗚呼、「学科</span><span style="font-size: 14pt; color: white;">(coursework)</span><span lang="JA" style="font-size: 14pt; font-family: &quot;MS Mincho&quot;; color: white;">」がこれほど辛いとは。然も、「科学」の欺瞞、犯罪性を諒解した以上、</span><span style="font-size: 14pt; color: white;"><o:p></o:p></span></p><p class="MsoNormal" align="center" style="margin: 0cm; font-size: 12pt; font-family: &quot;Times New Roman&quot;, serif; color: rgb(0, 0, 0);"><span lang="JA" style="font-size: 14pt; font-family: &quot;MS Mincho&quot;; color: white;">嘗てほどの熱量を以て勉学に取り掛かることもできない。要するに、</span><span style="font-size: 14pt; color: white;">"Why"</span><span lang="JA" style="font-size: 14pt; font-family: &quot;MS Mincho&quot;; color: white;">がないまま、</span><span style="font-size: 14pt; color: white;"><o:p></o:p></span></p><p class="MsoNormal" align="center" style="margin: 0cm; font-size: 12pt; font-family: &quot;Times New Roman&quot;, serif; color: rgb(0, 0, 0);"><span lang="JA" style="font-size: 14pt; font-family: &quot;MS Mincho&quot;; color: white;">下らない課題のために、ただ徒らに精神を擦り減らしているだけ。</span><span style="font-size: 14pt; color: white;"><o:p></o:p></span></p><p class="MsoNormal" align="center" style="margin: 0cm; font-size: 12pt; font-family: &quot;Times New Roman&quot;, serif; color: rgb(0, 0, 0);"><span lang="JA" style="font-size: 14pt; font-family: &quot;MS Mincho&quot;; color: white;">こんな計算をした処で一体何になるというのだ？何もかも窓から抛り投げて、</span><span style="font-size: 14pt; color: white;"><o:p></o:p></span></p><p class="MsoNormal" align="center" style="margin: 0cm; font-size: 12pt; font-family: &quot;Times New Roman&quot;, serif; color: rgb(0, 0, 0);"><span style="font-size: 14pt; color: white;">Casino</span><span lang="JA" style="font-size: 14pt; font-family: &quot;MS Mincho&quot;; color: white;">と詩集『季節』一冊だけ持って、カウボーイみたいに、遠くに行ってやるんだ、</span><span style="font-size: 14pt; color: white;"><o:p></o:p></span></p><p class="MsoNormal" align="center" style="margin: 0cm; font-size: 12pt; font-family: &quot;Times New Roman&quot;, serif; color: rgb(0, 0, 0);"><span lang="JA" style="font-size: 14pt; font-family: &quot;MS Mincho&quot;; color: white;">間道に酒を飲み、たまに詩を書き、兎に角放浪、もうこの生活にも飽きてきた。＞</span><span style="font-size: 14pt; color: white;"><o:p></o:p></span></p><p class="MsoNormal" align="center" style="margin: 0cm; font-size: 12pt; font-family: &quot;Times New Roman&quot;, serif; color: rgb(0, 0, 0);"><span style="font-size: 14pt; color: white;">&nbsp;</span></p><p class="MsoNormal" align="center" style="margin: 0cm; font-size: 12pt; font-family: &quot;Times New Roman&quot;, serif; color: rgb(0, 0, 0);"><span lang="JA" style="font-size: 14pt; font-family: &quot;MS Mincho&quot;; color: white;">＜ぼちぼち、いわゆる「進路」について考え始めねばならぬ。いや、いや、職に就くのだって真平だ。</span><span style="font-size: 14pt; color: white;"><o:p></o:p></span></p><p class="MsoNormal" align="center" style="margin: 0cm; font-size: 12pt; font-family: &quot;Times New Roman&quot;, serif; color: rgb(0, 0, 0);"><span lang="JA" style="font-size: 14pt; font-family: &quot;MS Mincho&quot;; color: white;">少し「未来」の方向を覗いてみたら、すぐ</span><span style="font-size: 14pt; color: white;">(</span><span lang="JA" style="font-size: 14pt; font-family: &quot;MS Mincho&quot;; color: white;">第３次世界大戦、青光線計画、人工知能監視国家、世界政府</span><span style="font-size: 14pt; color: white;">&nbsp;etc. !)<o:p></o:p></span></p><p class="MsoNormal" align="center" style="margin: 0cm; font-size: 12pt; font-family: &quot;Times New Roman&quot;, serif; color: rgb(0, 0, 0);"><span lang="JA" style="font-size: 14pt; font-family: &quot;MS Mincho&quot;; color: white;">の項</span><span style="font-size: 14pt; color: white;">(</span><span lang="JA" style="font-size: 14pt; font-family: &quot;MS Mincho&quot;; color: white;">ターム</span><span style="font-size: 14pt; color: white;">)</span><span lang="JA" style="font-size: 14pt; font-family: &quot;MS Mincho&quot;; color: white;">が俺の視界を曇らす！</span><span style="font-size: 14pt; color: white;"><o:p></o:p></span></p><p class="MsoNormal" align="center" style="margin: 0cm; font-size: 12pt; font-family: &quot;Times New Roman&quot;, serif; color: rgb(0, 0, 0);"><span style="font-size: 14pt; color: white;">Black cloud crossed my mind,<o:p></o:p></span></p><p class="MsoNormal" align="center" style="margin: 0cm; font-size: 12pt; font-family: &quot;Times New Roman&quot;, serif; color: rgb(0, 0, 0);"><span style="font-size: 14pt; color: white;">Blue mist 'round my soul<o:p></o:p></span></p><p class="MsoNormal" align="center" style="margin: 0cm; font-size: 12pt; font-family: &quot;Times New Roman&quot;, serif; color: rgb(0, 0, 0);"><span lang="JA" style="font-size: 14pt; font-family: &quot;MS Mincho&quot;; color: white;">いかにも、「明日」など全く約束されてない俺たちだ。＞</span><span style="font-size: 14pt; color: white;"><o:p></o:p></span></p><p class="MsoNormal" align="center" style="margin: 0cm; font-size: 12pt; font-family: &quot;Times New Roman&quot;, serif; color: rgb(0, 0, 0);"><span style="font-size: 14pt; color: white;">†<o:p></o:p></span></p><p class="MsoNormal" align="center" style="margin: 0cm; font-size: 12pt; font-family: &quot;Times New Roman&quot;, serif; color: rgb(0, 0, 0);"><b><span style="font-size: 14pt; color: white;">2020</span></b><span lang="JA" style="font-size: 14pt; font-family: &quot;MS Mincho&quot;; color: white;">の</span><span style="font-size: 14pt; color: white;">567</span><span lang="JA" style="font-size: 14pt; font-family: &quot;MS Mincho&quot;; color: white;">、</span><b><span style="font-size: 14pt; color: white;">2026</span></b><span lang="JA" style="font-size: 14pt; font-family: &quot;MS Mincho&quot;; color: white;">のパンタ、もう見え透いている。</span><span style="font-size: 14pt; color: white;"><o:p></o:p></span></p><p class="MsoNormal" align="center" style="margin: 0cm; font-size: 12pt; font-family: &quot;Times New Roman&quot;, serif; color: rgb(0, 0, 0);"><span lang="JA" style="font-size: 14pt; font-family: &quot;MS Mincho&quot;; color: white;">またあれだろ？あと何回やれば気が済むんだ、お前ら。</span><span style="font-size: 14pt; color: white;"><o:p></o:p></span></p><p class="MsoNormal" align="center" style="margin: 0cm; font-size: 12pt; font-family: &quot;Times New Roman&quot;, serif; color: rgb(0, 0, 0);"><span lang="JA" style="font-size: 14pt; font-family: &quot;MS Mincho&quot;; color: white;">・感染したら大変です！と、不安・恐怖を煽る。</span><span style="font-size: 14pt; color: white;"><o:p></o:p></span></p><p class="MsoNormal" align="center" style="margin: 0cm; font-size: 12pt; font-family: &quot;Times New Roman&quot;, serif; color: rgb(0, 0, 0);"><span lang="JA" style="font-size: 14pt; font-family: &quot;MS Mincho&quot;; color: white;">（俺は動じない）</span><span style="font-size: 14pt; color: white;"><o:p></o:p></span></p><p class="MsoNormal" align="center" style="margin: 0cm; font-size: 12pt; font-family: &quot;Times New Roman&quot;, serif; color: rgb(0, 0, 0);"><span lang="JA" style="font-size: 14pt; font-family: &quot;MS Mincho&quot;; color: white;">・安全のために、ワクチンを撃ってください。</span><span style="font-size: 14pt; color: white;"><o:p></o:p></span></p><p class="MsoNormal" align="center" style="margin: 0cm; font-size: 12pt; font-family: &quot;Times New Roman&quot;, serif; color: rgb(0, 0, 0);"><span lang="JA" style="font-size: 14pt; font-family: &quot;MS Mincho&quot;; color: white;">（ナノテクノロジーが入っている）</span><span style="font-size: 14pt; color: white;"><o:p></o:p></span></p><p class="MsoNormal" align="center" style="margin: 0cm; font-size: 12pt; font-family: &quot;Times New Roman&quot;, serif; color: rgb(0, 0, 0);"><span lang="JA" style="font-size: 14pt; font-family: &quot;MS Mincho&quot;; color: white;">・社会的表面積の極小化、出歩くな。</span><span style="font-size: 14pt; color: white;"><o:p></o:p></span></p><p class="MsoNormal" align="center" style="margin: 0cm; font-size: 12pt; font-family: &quot;Times New Roman&quot;, serif; color: rgb(0, 0, 0);"><span lang="JA" style="font-size: 14pt; font-family: &quot;MS Mincho&quot;; color: white;">（コンパートメント＝小部屋に分割、大衆の結束を断ち切る為に）</span><span style="font-size: 14pt; color: white;"><o:p></o:p></span></p><p class="MsoNormal" align="center" style="margin: 0cm; font-size: 12pt; font-family: &quot;Times New Roman&quot;, serif; color: rgb(0, 0, 0);"><span style="font-size: 14pt; color: white;">†<o:p></o:p></span></p><p class="MsoNormal" align="center" style="margin: 0cm; font-size: 12pt; font-family: &quot;Times New Roman&quot;, serif; color: rgb(0, 0, 0);"><span lang="JA" style="font-size: 14pt; font-family: &quot;MS Mincho&quot;; color: white;">改めて、とんでもない時代に生まれたもんだなぁ、と思う。</span><span style="font-size: 14pt; color: white;"><o:p></o:p></span></p><p class="MsoNormal" align="center" style="margin: 0cm; font-size: 12pt; font-family: &quot;Times New Roman&quot;, serif; color: rgb(0, 0, 0);"><span lang="JA" style="font-size: 14pt; font-family: &quot;MS Mincho&quot;; color: white;">賢明な読者よ、ワクチンなど打つな、喫煙ﾝ所</span><span style="font-size: 14pt; color: white;">(</span><span lang="JA" style="font-size: 14pt; font-family: &quot;MS Mincho&quot;; color: white;">きつえんどころーまぁ路上でも良いだろう</span><span style="font-size: 14pt; color: white;">)</span><span lang="JA" style="font-size: 14pt; font-family: &quot;MS Mincho&quot;; color: white;">で煙草を吸おう。</span><span style="font-size: 14pt; color: white;"><o:p></o:p></span></p><p class="MsoNormal" align="center" style="margin: 0cm; font-size: 12pt; font-family: &quot;Times New Roman&quot;, serif; color: rgb(0, 0, 0);"><span style="font-size: 14pt; color: white;">&nbsp;</span></p><p class="MsoNormal" align="center" style="margin: 0cm; font-size: 12pt; font-family: &quot;Times New Roman&quot;, serif; color: rgb(0, 0, 0);"><span style="font-size: 14pt; color: white;">I just wanna take a nap.<o:p></o:p></span></p><p class="MsoNormal" align="center" style="margin: 0cm; font-size: 12pt; font-family: &quot;Times New Roman&quot;, serif; color: rgb(0, 0, 0);"><span style="font-size: 14pt; color: white;">(</span><span lang="JA" style="font-size: 14pt; font-family: &quot;MS Mincho&quot;; color: white;">差當っては呪はれの身だ、俺は祖國を恐れてゐる。</span><span style="font-size: 14pt; color: white;"><o:p></o:p></span></p><p class="MsoNormal" align="center" style="margin: 0cm; font-size: 12pt; font-family: &quot;Times New Roman&quot;, serif; color: rgb(0, 0, 0);"><span lang="JA" style="font-size: 14pt; font-family: &quot;MS Mincho&quot;; color: white;">海邊の砂にゴロリとなつて眠りこけるのが何よりだ。</span><span style="font-size: 14pt; color: white;">)</span></p></div></p>
+            </div>
+        </article>
+
+        <footer>
+            <p>© 2025 HOME///SPACESHIP. All rights reserved.</p>
+        </footer>
+    </div>
+
+    <!-- JSZip -->
+    
+
+    
+
+
+</body></html>
